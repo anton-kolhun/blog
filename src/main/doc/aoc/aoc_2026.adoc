@@ -1,0 +1,432 @@
+:title: Advent of Code 2026: Notes from the Maze
+include::common/header.adoc[]
+
+== Advent of Code 2026: Notes from the Maze
+image:../static/image/calendar.png[cal,20] [.greyed]#15 Dec 2026#
+
+=== Solution Codebase
+Find all the solutions on link:https://github.com/anton-kolhun/advent-of-code/tree/main/src/main/java/com/aoc/y2026[GitHub].
+
+=== link:https://adventofcode.com/2026/day/1[Day 1, role=red-link]
+===== Part 1
+Count how often each value occurs in a frequency map, then push the `(value, occurrences)` pairs into a max-heap ordered by occurrence count.
+Poll the top three entries and multiply their values.
+
+===== Part 2
+Same approach, but the heap is a min-heap, so the three least frequent values are polled and multiplied.
+
+=== link:https://adventofcode.com/2026/day/2[Day 2, role=red-link]
+There are six colors in a fixed cyclic order: `r, o, y, g, b, v`. The cursor starts at `r`, and moving to a color adds the number of steps it takes to get there going forward.
+Landing on the same color again counts as `6` steps, not `0`.
+
+===== Part 1
+Initialize two maps:
+
+- `distances` (`color -> offset`): each color's offset from `r` (`r=0, o=1, y=2, g=3, b=4, v=5`). Used to calculate the number of steps needed.
+- `numbToChar` (`offset -> color`): the reverse mapping. Used to find the current color from the absolute position.
+
+The key idea is that the number of steps between two colors depends only on their relative offsets, not on how far the cursor has already moved.
+Process the colors in the given order and, for each one, compute the forward distance from the current cursor:
+```
+dist = distances[target] - distances[cursor]
+if dist <= 0: dist += 6
+```
+Example: the cursor is at `b` (`4`) and the target is `o` (`1`): `1 - 4 = -3`, so `dist = -3 + 6 = 3` (`b → v → r → o`).
+
+Add `dist` to the total (absolute) position. Since the colors repeat every 6 steps, the new cursor is `numbToChar[position % 6]`.
+
+===== Part 2
+The colors can now be used in any order. First, initialize a map `color → remaining count` from the input line.
+
+The colors are also linked into a circular singly linked list, where each node points to its previous color, and `r` points back to `v`, so the walk wraps around.
+
+Then apply a greedy rule: at every step pick the remaining color that is farthest from the cursor.
+Start at the cursor's own color with distance `6` and follow the `previous` links, decreasing the distance by `1` per hop,
+until a color that still has a count left in the map turns up.
+Add the distance to the position, decrement the color's count (removing it from the map when it reaches `0`), and move the cursor to the color at `position % 6`.
+Continue until the map is empty.
+
+=== link:https://adventofcode.com/2026/day/3[Day 3, role=red-link]
+===== Part 1
+Collect the coordinates of all trees (`#`). Count only axis-aligned squares. Check every pair of trees `point1` and `point2` within the same row,
+then look for two other trees `point3` and `point4` that complete the square:
+```
+d = point2.col - point1.col
+point3 = (point1.row + d, point1.col)
+point4 = (point2.row + d, point2.col)
+```
+That is, `point3` and `point4` lie on the same row, `d` rows below, and use the same columns as `point1` and `point2`.
+
+===== Part 2
+Squares may now be rotated. Treat every pair of trees `(c1, c2)` as one side of a square and rotate the side vector by 90° to get the other two corners:
+```
+dRow = c2.row - c1.row
+dCol = c2.col - c1.col
+c3 = (c2.row + dCol, c2.col - dRow)
+c4 = (c3.row - dRow, c3.col - dCol)
+```
+
+Example, with `c1 = (0,1)` and `c2 = (1,3)`:
+```
+dRow = 1, dCol = 2
+c3 = (1 + 2, 3 - 1) = (3,2)
+c4 = (3 - 1, 2 - 2) = (2,0)
+
+    col: 0 1 2 3
+  row 0: . 1 . .
+  row 1: . . . 2
+  row 2: 4 . . .
+  row 3: . . 3 .
+```
+So for any given pair of trees, check whether the square exists, i.e. both `c3` and `c4` are trees.
+The same square can be found from several of its pairs, so store it as a set of its four corners and count only unique squares.
+
+=== link:https://adventofcode.com/2026/day/4[Day 4, role=red-link]
+The task is to find the shortest pattern that, repeated, reproduces a line, where `?` matches any character.
+A `?` inside the prefix can be resolved to any character, but once resolved it must stand for the same character in every repetition.
+To track this, keep a map `anyCharPrefixMapping` (`prefixIndex -> resolvedChar`): the first time a `?` at some prefix index is compared with a real character, store that character. Every later repetition at that index must match it.
+
+Try prefixes of increasing length. For each candidate, repeat it until it is at least as long as the line, then cut it to the line's length.
+The line length doesn't have to be a multiple of the prefix length, so the last repetition may be partial. Then compare character by character:
+
+- equal characters, or a `?` in the line, always match;
+- a `?` in the prefix is checked against `anyCharPrefixMapping` as described above;
+- any other mismatch rejects the prefix.
+
+The first prefix that passes is the shortest one.
+
+Example:
+```
+oo?vo???  → shortest repeating prefix: "oo?v" (length 4)
+abcab     → shortest repeating prefix: "abc"  (length 3): "abc" + "ab"
+```
+
+===== Part 1
+Sum the shortest prefix lengths of all lines.
+
+===== Part 2
+Concatenate all lines into one string and find its shortest repeating prefix.
+
+=== link:https://adventofcode.com/2026/day/5[Day 5, role=red-link]
+Each button is parsed into an `Operation` entity with an `apply` function: it accepts the current value and transforms it as the button instructs.
+
+===== Part 1
+Recursively apply every operation and collect all unique states that can be reached with at most 3 button presses. Sum the unique values.
+
+===== Part 2
+Use the same approach, but without a press limit. To avoid infinite loops, track every visited value in a set and stop a branch when the value has already been visited or has more than 4 digits.
+Sum all unique values reached.
+
+=== link:https://adventofcode.com/2026/day/6[Day 6, role=red-link]
+The input is an adjacency list of a graph whose nodes form a rectangular grid.
+In such a grid the four corners are the only nodes with exactly 2 neighbors, so first find these 4 corners by selecting the nodes with exactly 2 neighbors.
+
+===== Part 1
+Run a multi-source BFS starting from all four corners at once. The last node the BFS reaches is the center of the grid, which is the answer.
+
+===== Part 2
+Reconstruct the coordinates of every node:
+
+1. Pick one corner `c1` as the origin `(0,0)`. Use BFS to find the shortest paths to the other corners. The two shortest of these paths are the edges of the grid that meet at `c1`.
+2. Place the first edge along the row axis and the second along the column axis.
+3. Fill in the inner nodes layer by layer: if two already-placed nodes `p` and `q` share an unplaced neighbor, that neighbor sits at their "missing corner", `(p.row, q.col)` or `(q.row, p.col)`, whichever is still free.
+
+Example. Steps 1-2 build the "corner" `c2 → c1 → c3` from the two shortest corner-to-corner paths:
+```
+c1(0,0) ── a(0,1) ── b(0,2) ── c2(0,3)
+   │
+d(1,0)
+   │
+e(2,0)
+   │
+c3(3,0)
+```
+Step 3 starts from the cursor `a(0,1)`. The nodes `a(0,1)` and `d(1,0)` have two common neighbors: `c1`, which is already resolved, and one unresolved node `X`.
+`X` completes the square `(0,0) → (1,0) → (1,1) → (0,1)`, so it gets the coordinate `(1,1)`:
+```
+c1(0,0) ── a(0,1)
+   │          │
+d(1,0) ──  X(1,1)
+```
+`X` then becomes a cursor for the next layer, and the same rule resolves `(1,2)`, `(2,1)` and so on, until the whole grid is placed.
+
+The reconstructed grid can be rotated or shifted relative to the expected coordinates.
+The reference points `1`, `2` and `3` from the description fix the transformation (here a 90° rotation plus an offset):
+```
+(row, col) → (-col + 60, row + 26)
+```
+Apply it to node `2026` to get the answer.
+
+=== link:https://adventofcode.com/2026/day/7[Day 7, role=red-link]
+===== Part 1
+Parse every line into a "recursive" entity that can resolve its own absolute coordinate:
+```
+PointInfo { coord, dependency }
+```
+- if `coord` is set (an absolute point), `apply()` returns it directly;
+- otherwise `apply()` delegates to `dependency.apply()`, which resolves the points it depends on recursively:
+  * relative (`B is +5,-3 from A`): `A.apply() + shift`;
+  * between (`C is between A and B`): the midpoint of `A.apply()` and `B.apply()`.
+
+Calling `apply()` on `SHOVEL` walks down the dependency chain until it reaches absolute points, then builds the coordinate back up.
+
+===== Part 2
+Now the point to resolve is `X`. The recursive approach no longer works: `X` does not have its own chain of dependencies leading to absolute points.
+It appears only inside other definitions, e.g. `C is between A and X` or `B is +5,-3 from X`, so the coordinate of `X` has to be derived backwards.
+Instead, treat every definition as an equation and solve the resulting linear system with link:https://en.wikipedia.org/wiki/Z3_Theorem_Prover[Z3], separately for each axis:
+```
+input line           | system 1 (solves X.row)    | system 2 (solves X.col)
+A is at 10,20        | A.row == 10                | A.col == 20
+B is +5,-3 from A    | B.row == A.row + 5         | B.col == A.col - 3
+C is between A and B | 2 * C.row == A.row + B.row | 2 * C.col == A.col + B.col
+```
+Each point's `row` and `col` are unknowns, and each input line adds one equation to each system.
+The two systems are independent (no equation mixes rows and columns), so Z3 solves them separately: the first gives `X.row`, the second gives `X.col`.
+
+=== link:https://adventofcode.com/2026/day/8[Day 8, role=red-link]
+The password is built from a seed by repeatedly appending reversed chunks of itself.
+Each step takes a chunk that starts one position further to the right and is one character longer than the previous one, reverses it and appends it to the end:
+```
+seed:    abcd
+step 1:  abcd    + reverse("a")   = abcd·a
+step 2:  abcda   + reverse("bc")  = abcda·cb
+step 3:  abcdacb + reverse("cda") = abcdacb·adc
+```
+In general, *step `k` starts at the k-th character* and takes the interval `[k, 2k-1]`, so it appends `k` characters.
+All positions here are 1-based: the first character of the seed is at position `1`.
+
+===== Part 1
+Simulate the growth until the string covers `start + length` and read the requested slice.
+
+===== Part 2
+The start index is now around `10^14`, so building the string is infeasible.
+Instead, solve each character of the password separately: map its requested index back to the position it was copied from:
+
+1. Find the step `k` whose appended chunk contains the requested index: starting from `size = seed.length`, repeat `size = size + k` for `k = 1, 2, …` until `size >= requestedIndex`.
+2. Since the chunk is a reversed copy of the interval `[k, 2k-1]`, the source position is:
+```
+sourcePosition = k + (size - requestedIndex)
+```
+If `sourcePosition` is still beyond the seed, repeat with `requestedIndex = sourcePosition`. Once `sourcePosition` falls inside the seed, read the character at that position.
+```
+sourcePosition = requestedIndex
+while sourcePosition > seed.length:
+    size = seed.length, k = 0
+    while size < sourcePosition:
+        k = k + 1
+        size = size + k
+    sourcePosition = k + (size - sourcePosition)
+char = seed.charAt(sourcePosition - 1)   // charAt is 0-based
+```
+
+=== link:https://adventofcode.com/2026/day/9[Day 9, role=red-link]
+The grid is made of pipe pieces (`| - F 7 L J`), blocked cells (`#`) and unknown cells (`.`), and the task is to figure out which piece belongs in each unknown cell.
+Every piece connects exactly two directions, e.g. `F` connects right and down, `-` connects left and right, so each piece is modeled as that set of two directions.
+
+===== Part 1
+Since every piece connects exactly two directions, an unknown cell can often be deduced from its neighbors.
+For each `.`, check its four neighbors and keep the directions where the neighbor could connect to it, i.e. it is a piece that opens towards the cell, or it is still unknown:
+
+- if exactly two directions remain, the cell must be the piece connecting them;
+- if more remain, but exactly two of them come from known pieces, those two decide the piece.
+
+Example: the center cell has `|` above (opens down) and `-` on the left (opens right), and `#` elsewhere, so it must be `J`:
+```
+# | #        # | #
+- . #   →    - J #
+# # #        # # #
+```
+Each resolved cell gives new information to its neighbors, so repeat the pass until no cell changes.
+
+===== Part 2
+Propagation alone does not resolve every cell, so fill the rest with backtracking:
+
+- choose the unknown cell with the most known neighbors (the most constrained one);
+- try every piece that fits its known neighbors: it must connect to every known neighbor that opens towards the cell, and must not connect to a known neighbor that doesn't (a `#` or a piece facing away). Unknown neighbors don't restrict the choice;
+- after placing a piece, run the Part 1 propagation on a copy of the grid to fill in whatever now follows from the guess, then continue recursively with the next unknown cell;
+- abandon the guess as soon as the pipes close into a loop while unknown cells still remain: the final answer must be one loop through all non-`#` cells, so a loop that closes early can never be extended into it.
+
+Once no unknowns remain, accept the grid only if a single loop starting from `(0,0)` visits every non-`#` cell.
+
+=== link:https://adventofcode.com/2026/day/10[Day 10, role=red-link]
+The input contains several mazes. Each has robots (`@`) and exits (`S`).
+
+===== Part 1
+For each robot, run a BFS to the nearest exit. Sum the path lengths per maze, then multiply the per-maze sums.
+
+===== Part 2
+All robots now move together: each command moves every robot in the same direction, and a robot facing a wall stays in place.
+Exits don't stop robots: a robot standing on `S` moves off it with the next command.
+Run a BFS over the joint state, the list of all robot positions, until every robot stands on an exit at the same time.
+
+The joint state space grows exponentially with the number of robots, so one of the larger mazes is too big to search directly.
+It is made of independent blocks, and six of them share the same "go fully down, then right" shortest path.
+For each of these six blocks, run the BFS on a smaller maze: the other six blocks plus that one, and keep the combination with the highest result (`26`).
+
+Each such run gives a lower bound on the answer for the full maze, since a command sequence that solves all blocks also solves any subset of them.
+Taking the highest lower bound is a heuristic, not a proof: the six blocks have different walls and react differently to the same commands. But it gave the correct answer.
+The chosen combination:
+```
+####### | ####### | ####### | ####### | ####### | ####### | ####### | ####### | ####### | ####### | ####### | #######
+#@..#.# | #@....# | #@..#.# | #@....# | #@#...# | #@#.#.# | #@#...# | #@....# | #@#...# | #@....# | #@..#.# | #@#...#
+#.#.#.# | #.##### | #.#.#.# | #.###.# | #.###.# | #.#.#.# | #.###.# | ###.### | #.#.### | #.##### | #.###.# | #.#.#.#
+#.#.#.# | #.....# | #.#...# | #...#.# | #...#.# | #.#...# | #.#...# | #...#.# | #.#.#.# | #.#...# | #.#...# | #.#.#.#
+#.###.# | #.###.# | #.##### | #.#.#.# | #.###.# | #.###.# | #.#.#.# | #.###.# | #.#.#.# | #.#.#.# | #.#.#.# | #.#.###
+#....S# | #...#S# | #....S# | #.#.#S# | #....S# | #....S# | #...#S# | #....S# | #....S# | #...#S# | #...#S# | #....S#
+####### | ####### | ####### | ####### | ####### | ####### | ####### | ####### | ####### | ####### | ####### | #######
+^^^^^^^             ^^^^^^^             ^^^^^^^   ^^^^^^^                       ^^^^^^^                       ^^^^^^^
+                                                          |
+                                                          v
+####### | ####### | ####### | ####### | ####### | ####### | #######
+#@....# | #@....# | #@#...# | #@....# | #@....# | #@..#.# | #@..#.#
+#.##### | #.###.# | #.###.# | ###.### | #.##### | #.###.# | #.#.#.#
+#.....# | #...#.# | #.#...# | #...#.# | #.#...# | #.#...# | #.#.#.#
+#.###.# | #.#.#.# | #.#.#.# | #.###.# | #.#.#.# | #.#.#.# | #.###.#
+#...#S# | #.#.#S# | #...#S# | #....S# | #...#S# | #...#S# | #....S#
+####### | ####### | ####### | ####### | ####### | ####### | #######
+                                                            ^^^^^^^
+```
+`^` marks the "go fully down, then right" blocks.
+
+=== link:https://adventofcode.com/2026/day/11[Day 11, role=red-link]
+The input is a list of instructions that update a single value `acc`. There are only two kinds of instructions:
+
+- shift: `acc = acc + x`;
+- mirror: `acc = x - acc`.
+
+Either kind may have a condition (`if acc < y` or `if acc > y`), and is skipped when the condition doesn't hold:
+```
+acc = acc + 909182082                                  shift
+acc = acc + 137628047708038 if acc < -27145385643242   shift, only when acc < -27145385643242
+acc = 14059264410175 - acc                             mirror
+```
+
+===== Part 1
+Start with `acc = 2026` and apply the instructions in order.
+
+===== Part 2
+Now the question is reversed: how many starting values end up at `2026`?
+Trying each starting value is impossible. Modeling it as a set of equations (as in Day 7) doesn't help either: a solver finds one matching value, but here the number of matching values is extremely high and they all have to be counted.
+Instead, push whole intervals of values through the instructions: a shift or a mirror turns an interval into another interval, so each interval needs just two numbers, no matter how many values it holds.
+Each interval also carries a counter: how many starting values end up at each of its points.
+
+Example: start with `[0, 10]` (counter `1`) and two instructions:
+```
+start:                           [0, 10] x1
+
+acc = acc + 3 if acc > 5         [0, 5]  x1   skipped (condition fails)
+                                 [6, 10] x1   shifted -> [9, 13] x1
+
+acc = 14 - acc if acc > 8        [0, 5]  x1   skipped
+                                 [9, 13] x1   mirrored -> [1, 5] x1
+
+merge overlapping intervals:     [0, 0]  x1
+                                 [1, 5]  x2
+```
+To check the result, read the counter of the interval that contains the target value. For example, `3` lies in `[1, 5]` with counter `2`, so two starting values end at `3`:
+```
+3 -> skipped -> skipped -> 3
+8 -> 11      -> 3
+```
+
+The real solution does the same, starting from one huge interval `[-10^18, 10^18]` that stands in for all possible values:
+
+- represent the state as a list of ranges `(start, end, counter)`, where `counter` is the number of starting values that map to each point of the range;
+- for each instruction, split every range by the condition into an applied part and a skipped part;
+- transform the applied part: a shift moves both ends, a mirror moves and swaps them;
+- merge the transformed parts back in; where ranges overlap, add their counters.
+
+At the end, sum the counters of all ranges that contain `2026`.
+
+=== link:https://adventofcode.com/2026/day/12[Day 12, role=red-link]
+The puzzle is a maze of nested rooms: a room is a grid of cells, and every cell is itself a smaller copy of some room, which again consists of rooms, and so on.
+Every room has exactly 4 doors: one in the middle of each side.
+The task is to find the shortest path from the left door to the right door of room `T`, expanded through many levels of nesting.
+
+Each room is described by two layouts of the same size (the examples below use `5×5` rooms):
+
+- a *mundane* layout: a maze of `.` and `#`; this is what the room looks like at the deepest level;
+- a *recursive* layout: a grid of room ids, describing which room each cell becomes when the room is expanded.
+
+The expanded maze is far too large to search directly, so each room needs to be reduced to something small.
+
+*The problem:* after one expansion, each side of a room consists of 5 smaller rooms, each with its own outward door.
+So a side has 5 openings instead of 1, after the next expansion `5^2`, and so on.
+
+*The observation:* only the middle opening is usable. Every other edge cell holds a room whose outward door is dead:
+it leads into a dead-end pocket that is not connected to any other door of that room, so a shortest path never goes through it.
+
+*It holds at every level:* whether a door of a big block is dead depends only on the doors of its smaller blocks.
+The pattern of dead and usable doors is the same after the first expansion as before it, so it stays the same after every expansion.
+
+Example: one expanded room, where each of its `5×5` cells is itself a `5×5` room.
+Each side has 5 outward doors, but only the middle one (`O`) is usable.
+The others (`x`) are dead: the opening is blocked right behind it (`#`), so it only leads into a dead-end pocket:
+```
+    x     x     O     x     x
+  ##.## ##.## ##.## ##.## ##.##
+  ##### ##### ##.## ##### #####
+x .#... ..... ..... ..... ...#. x
+  ##.## ##.## ##.## ##.## ##.##
+  ##.## ##.## ##.## ##.## ##.##
+
+  ##.## ##.## ##.## ##.## ##.##
+  ##.## ##.## ##.## ##.## ##.##
+x .#... ..... ..... ..... ...#. x
+  ##.## ##.## ##.## ##.## ##.##
+  ##.## ##.## ##.## ##.## ##.##
+
+  ##.## ##.## ##.## ##.## ##.##
+  ##.## ##.## ##.## ##.## ##.##
+O ..... ..... ..... ..... ..... O
+  ##.## ##.## ##.## ##.## ##.##
+  ##.## ##.## ##.## ##.## ##.##
+
+  ##.## ##.## ##.## ##.## ##.##
+  ##.## ##.## ##.## ##.## ##.##
+x .#... ..... ..... ..... ...#. x
+  ##.## ##.## ##.## ##.## ##.##
+  ##.## ##.## ##.## ##.## ##.##
+
+  ##.## ##.## ##.## ##.## ##.##
+  ##.## ##.## ##.## ##.## ##.##
+x .#... ..... ..... ..... ...#. x
+  ##### ##### ##.## ##### #####
+  ##.## ##.## ##.## ##.## ##.##
+    x     x     O     x     x
+```
+
+As a result, at any level a room can be entered or left only through the 4 middle doors of its sides, and it can be reduced to a small graph:
+the 4 door nodes, with edges weighted by the shortest distance between each pair of doors.
+
+1. *Base level:* build the grid graph of every room's mundane maze and run Dijkstra between each pair of its doors. This produces a 4-node graph for each room.
+2. *Next level:* for each room, place the reduced graph of every sub-room at its position in the recursive layout.
+Connect the doors of neighboring cells across their shared border with edges of weight `1`.
+Then reduce the combined graph back to 4 door nodes with Dijkstra, this time with door coordinates scaled to the new size.
+3. Repeat step 2 for every level of nesting.
+
+Example of how a level is reduced:
+```
+ level k: 5x5 cells, each a 4-door graph
+
+ +---+---+---+---+---+
+ | o | o | o | o | o |
+ +---+---+---+---+---+                              +-------+
+ | o | o | o | o | o |                              |  d1   |
+ +---+---+---+---+---+   Dijkstra between doors     |d0   d3|
+ | o | o | o | o | o |   ---------------------->    |  d2   |
+ +---+---+---+---+---+                              +-------+
+ | o | o | o | o | o |                           6 weighted edges
+ +---+---+---+---+---+
+ | o | o | o | o | o |
+ +---+---+---+---+---+
+```
+
+Each level's graph has at most `N × N × 4` nodes, where `N` is the room width (`5 × 5 × 4 = 100` in the examples, `19 × 19 × 4 = 1444` in the real input), no matter how many levels deep the expansion goes, so each Dijkstra run stays cheap.
+Finally, run Dijkstra on the top-level graph of room `T` from the middle of its left side to the middle of its right side.
+
+=== Summary
+Another December, another notebook full of grids, mazes and shortcuts. 🎄 +
+🌟 Happy holidays, and see you next year! 🌟
+
+include::common/footer.adoc[]
