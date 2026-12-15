@@ -2,12 +2,42 @@ include::common/header.adoc[]
 
 = Software Engineering Blog
 
-- link:/vespa/all[Efficient Full Text Search With Vespa]
-- link:/power_supply/notifications[Implementing Power Supply Status Notifications]
-- link:/ec2_auto_recovery/ec2_auto_recovery[Zero-Cost Website Recovery on AWS with Lambda]
-- link:/ssl_certs/ssl_certs[Enrolling and Provisioning an SSL Certificate With Let’s Encrypt]
-- link:/aoc/aoc_home[Advent of Code]
-- link:/wix_headless/wix_headless[Extending a Static Blog With Wix Headless: Comments, Reactions, and Newsletter]
-
+++++
+<p class="home-tagline">Notes from the trenches: search engines, cloud hacks, puzzles and side projects.</p>
+<div class="post-grid">
+  <a class="post-card" style="--i:0" href="/wix_headless/wix_headless">
+    <span class="emoji">💬</span>
+    <span class="title">Extending a Static Blog With Wix Headless: Comments, Reactions, and Newsletter</span>
+    <span class="tag">Web</span>
+  </a>
+  <a class="post-card" style="--i:1" href="/aoc/aoc_home">
+    <span class="emoji">🎄</span>
+    <span class="title">Advent of Code</span>
+    <span class="desc">Puzzle-by-puzzle solution notebook.</span>
+    <span class="tag">Puzzles</span>
+  </a>
+  <a class="post-card" style="--i:2" href="/vespa/all">
+    <span class="emoji">🔍</span>
+    <span class="title">Efficient Full Text Search With Vespa</span>
+    <span class="desc">From a basic start to ranking, n-grams and semantic search.</span>
+    <span class="tag">Search</span>
+  </a>
+  <a class="post-card" style="--i:3" href="/power_supply/notifications">
+    <span class="emoji">⚡</span>
+    <span class="title">Implementing Power Supply Status Notifications</span>
+    <span class="tag">IoT</span>
+  </a>
+  <a class="post-card" style="--i:4" href="/ec2_auto_recovery/ec2_auto_recovery">
+    <span class="emoji">🚑</span>
+    <span class="title">Zero-Cost Website Recovery on AWS with Lambda</span>
+    <span class="tag">AWS</span>
+  </a>
+  <a class="post-card" style="--i:5" href="/ssl_certs/ssl_certs">
+    <span class="emoji">🔒</span>
+    <span class="title">Enrolling and Provisioning an SSL Certificate With Let’s Encrypt</span>
+    <span class="tag">Security</span>
+  </a>
+</div>
+++++
 
 include::common/footer.adoc[]
